@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block titulo %}Cambiar mi contraseña{% endblock %}
+{% block contenido %}
+<h1>Cambiar mi contraseña</h1>
+{% if error %}<div class="aviso aviso-error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" class="tarjeta relleno pila" novalidate>
+  {{ m.csrf() }}
+  <div class="campo"><label for="actual">Contraseña actual</label><input id="actual" name="actual" type="password" class="entrada" autocomplete="current-password" required></div>
+  <div class="campo"><label for="nueva">Nueva contraseña</label><input id="nueva" name="nueva" type="password" class="entrada" autocomplete="new-password" minlength="8" required><span class="ayuda">Mínimo 8 caracteres, con letras y números.</span></div>
+  <div class="campo"><label for="repetir">Repita la nueva contraseña</label><input id="repetir" name="repetir" type="password" class="entrada" autocomplete="new-password" required></div>
+  <div class="acciones"><a class="btn btn-secundario" href="{{ url_for('inicio.inicio') }}">Cancelar</a><button class="btn btn-primario" type="submit">Guardar</button></div>
+</form>
+{% endblock %}

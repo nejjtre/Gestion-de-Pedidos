@@ -1,0 +1,13 @@
+# Sistema de gestión de clientes · La Casa del Arroz Jesús
+# Python 3.10 o superior.  Instalar con:  pip install -r requirements.txt
+Flask==3.1.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.1.4
+Flask-Login==0.6.3
+Flask-WTF==1.3.0
+PyMySQL==1.2.3
+cryptography==50.0.1      # requerido por PyMySQL para la autenticación caching_sha2_password de MySQL 8
+bcrypt==5.0.0
+python-dotenv==1.2.3
+openpyxl==3.1.5
+waitress==3.0.2           # servidor para producción (funciona en Windows y Linux)

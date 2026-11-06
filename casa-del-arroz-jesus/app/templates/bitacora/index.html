@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% set menu = 'bitacora' %}
+{% block titulo %}Bitácora y exportación{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Bitácora y exportación</span></nav>
+<div class="pila-chica"><h1>Bitácora y exportación</h1><p class="suave">Cada acción queda registrada con usuario, fecha y hora. Exporte el periodo que necesite para el análisis.</p></div>
+
+<section class="tarjeta relleno pila" aria-labelledby="titulo-exportar">
+  <h2 id="titulo-exportar">Exportar</h2>
+  <form method="post" action="{{ url_for('bitacora.exportar') }}" class="rejilla-4">
+    {{ m.csrf() }}
+    <div class="campo"><label for="e-desde">Desde</label><input id="e-desde" name="desde" type="date" class="entrada" value="{{ desde.isoformat() }}" required></div>
+    <div class="campo"><label for="e-hasta">Hasta</label><input id="e-hasta" name="hasta" type="date" class="entrada" value="{{ hasta.isoformat() }}" required></div>
+    <div class="campo"><label for="e-conjunto">Qué exportar</label>
+      <select id="e-conjunto" name="conjunto" class="entrada"><option value="bitacora">Bitácora de eventos</option><option value="pedidos">Pedidos con marcas de tiempo</option></select></div>
+    <div class="campo"><label for="e-tipo">Tipo de evento (solo bitácora)</label>
+      <select id="e-tipo" name="tipo_evento" class="entrada"><option value="">Todos</option>{% for t in tipos %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
+    <fieldset class="campo"><legend class="etiqueta">Formato</legend>
+      <div class="en-linea"><label class="en-linea"><input type="radio" name="formato" value="csv" checked> CSV</label><label class="en-linea"><input type="radio" name="formato" value="xlsx"> Excel (XLSX)</label></div></fieldset>
+    <div class="campo"><span class="etiqueta">&nbsp;</span><button type="submit" class="btn btn-primario">Exportar</button></div>
+  </form>
+  <div class="rejilla-2">
+    <div class="nota-lateral"><span><strong>Sin datos personales.</strong> La exportación identifica al cliente solo por su código (C-0042), nunca por nombre o teléfono (Ley N.° 29733).</span></div>
+    <div class="nota-lateral dorada"><span><strong>Uso en el estudio.</strong> Estas horas sirven para comprobar el registro (RM-01); los tiempos del estudio se toman con cronómetro.</span></div>
+  </div>
+</section>
+
+<section class="tarjeta relleno pila" aria-labelledby="titulo-ind">
+  <form class="entre" method="get">
+    <input type="hidden" name="desde" value="{{ desde.isoformat() }}"><input type="hidden" name="hasta" value="{{ hasta.isoformat() }}"><input type="hidden" name="grupo" value="{{ grupo }}">
+    <h2 id="titulo-ind">Indicadores del día (instrumentos IGC, IGP e IUS)</h2>
+    <span class="en-linea"><label for="dia" class="solo-lector">Día</label><input id="dia" name="dia" type="date" class="entrada" value="{{ ind.dia.isoformat() }}"><button class="btn btn-secundario btn-chico" type="submit">Ver</button></span>
+  </form>
+  <div class="indicadores">
+    <div class="indicador"><span class="codigo">IGC-01</span><span class="valor">{{ ind.igc01 }}</span><span class="mini suave">clientes nuevos</span></div>
+    <div class="indicador"><span class="codigo">IGC-04</span><span class="valor">{{ ind.igc04 }}</span><span class="mini suave">consultas al historial</span></div>
+    <div class="indicador"><span class="codigo">IGC-06</span><span class="valor">{{ ind.igc06 }}</span><span class="mini suave">pedidos repetidos</span></div>
+    <div class="indicador"><span class="codigo">PEDIDOS</span><span class="valor">{{ ind.pedidos_registrados }}</span><span class="mini suave">registrados · {{ ind.entregados }} entregados</span></div>
+    {% for f in ind.franjas %}<div class="indicador"><span class="codigo">IGP-02 · {{ f.franja }}</span><span class="valor">{{ f.igp02 }}</span><span class="mini suave">entregados en la franja</span></div>{% endfor %}
+    <div class="indicador"><span class="codigo">IGP-05 / IGP-06</span><span class="valor">{{ ind.consolidados.minorista }} / {{ ind.consolidados.mayorista }}</span><span class="mini suave">consolidados minorista / mayorista</span></div>
+    {% for u in ind.ius06 %}<div class="indicador"><span class="codigo">IUS-06 · {{ u.usuario }}</span><span class="valor">{{ u.minutos }}</span><span class="mini suave">min de uso activo</span></div>{% endfor %}
+  </div>
+  {% if ind.verificacion_o2 %}
+  <p class="pequeno suave">Verificación de O₂ con marcas del sistema (no reemplaza al cronómetro):
+    {% for t, v in ind.verificacion_o2.items() %}{{ t }} {{ v.promedio_min }} min promedio (n = {{ v.n }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
+  {% endif %}
+</section>
+
+<section class="pila" aria-labelledby="titulo-eventos">
+  <form class="entre" method="get">
+    <h2 id="titulo-eventos">Eventos ({{ total }})</h2>
+    <span class="en-linea">
+      <label for="f-desde" class="solo-lector">Desde</label><input id="f-desde" name="desde" type="date" class="entrada" value="{{ desde.isoformat() }}">
+      <label for="f-hasta" class="solo-lector">Hasta</label><input id="f-hasta" name="hasta" type="date" class="entrada" value="{{ hasta.isoformat() }}">
+      <input type="hidden" name="grupo" value="{{ grupo }}">
+      <button class="btn btn-secundario btn-chico" type="submit">Filtrar</button>
+    </span>
+  </form>
+  <nav class="filtros" aria-label="Tipo de evento">
+    {% for g in grupos %}<a class="filtro" href="{{ url_for('bitacora.index', desde=desde.isoformat(), hasta=hasta.isoformat(), grupo=g) }}"{% if grupo == g %} aria-current="true"{% endif %}>{{ g }}</a>{% endfor %}
+  </nav>
+  <div class="tarjeta">
+    {% if eventos %}
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Evento</th><th scope="col">Pedido</th><th scope="col">Cliente</th><th scope="col">Usuario</th><th scope="col">Detalle</th></tr></thead>
+        <tbody>
+          {% for e in eventos %}
+          <tr>
+            <td class="negrita num">{{ e.ocurrido_en.strftime('%d/%m %H:%M:%S') }}</td>
+            <td><span class="chip chip-grupo-{{ grupo_de[e.tipo_evento] }}">{{ e.tipo_evento|upper }}</span></td>
+            <td>{{ e.pedido.numero if e.pedido else '—' }}</td>
+            <td class="mono">{{ e.cliente.codigo if e.cliente else '—' }}</td>
+            <td>{{ e.usuario.usuario }}</td>
+            <td class="suave pequeno">{{ e.detalle or '' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if total > eventos|length %}<p class="vacio">Se muestran los {{ eventos|length }} más recientes de {{ total }}. Exporte el periodo para verlos todos.</p>{% endif %}
+    {% else %}
+    <p class="vacio">Sin registros en el periodo.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

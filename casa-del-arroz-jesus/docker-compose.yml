@@ -1,0 +1,34 @@
+# Opción con Docker: levanta MySQL 8 y la aplicación.
+#   1) cp .env.example .env   y cambie las contraseñas
+#   2) docker compose up -d --build
+#   3) docker compose exec app flask --app run seed
+#   4) abra http://localhost:8000
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CambieEstaClave#Root2027}
+      TZ: America/Lima
+    command: ["--default-time-zone=-05:00", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - datos_mysql:/var/lib/mysql
+      - ./database/docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 10s
+      retries: 10
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  datos_mysql:

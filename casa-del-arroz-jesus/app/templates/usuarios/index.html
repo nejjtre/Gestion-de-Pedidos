@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% set menu = 'usuarios' %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Usuarios</span></nav>
+<div class="pila-chica"><h1>Usuarios y capacitación</h1><p class="suave">Cada trabajador usa su propio usuario: así cada acción queda registrada a su nombre.</p></div>
+
+<section class="tarjeta" aria-labelledby="titulo-usuarios">
+  <div class="tarjeta-cuerpo"><h2 id="titulo-usuarios">Usuarios</h2></div>
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Nueva contraseña</th><th scope="col" class="derecha">Acción</th></tr></thead>
+      <tbody>
+        {% for u in usuarios %}
+        <tr>
+          <td class="negrita">{{ u.nombre }}</td>
+          <td class="mono">{{ u.usuario }}</td>
+          <td><span class="chip chip-{{ u.rol }}">{{ u.rol|capitalize }}</span></td>
+          <td>{% if not u.activo %}<span class="chip chip-inactivo">Desactivado</span>{% elif u.bloqueado_hasta and u.bloqueado_hasta > ahora %}<span class="chip chip-anulado">Bloqueado</span>{% else %}<span class="chip chip-entregado">Activo</span>{% endif %}</td>
+          <td>
+            <form method="post" action="{{ url_for('usuarios.clave', id_usuario=u.id_usuario) }}" class="en-linea">{{ m.csrf() }}
+              <label for="clave-{{ u.id_usuario }}" class="solo-lector">Nueva contraseña para {{ u.usuario }}</label>
+              <input id="clave-{{ u.id_usuario }}" name="clave" type="password" class="entrada" autocomplete="new-password" minlength="8" placeholder="mín. 8, letras y números">
+              <button class="btn btn-secundario btn-chico" type="submit">Cambiar</button>
+            </form>
+          </td>
+          <td class="derecha">
+            {% if u.id_usuario != current_user.id_usuario %}
+            <form method="post" action="{{ url_for('usuarios.estado', id_usuario=u.id_usuario) }}">{{ m.csrf() }}
+              <input type="hidden" name="activo" value="{{ '0' if u.activo else '1' }}">
+              <button class="btn {{ 'btn-peligro' if u.activo else 'btn-secundario' }} btn-chico" type="submit">{{ 'Desactivar' if u.activo else 'Activar' }}</button></form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="rejilla-2">
+  <form method="post" action="{{ url_for('usuarios.nuevo') }}" class="tarjeta relleno pila" novalidate aria-labelledby="titulo-nuevo">
+    {{ m.csrf() }}
+    <h2 id="titulo-nuevo">Nuevo usuario</h2>
+    {{ m.campo('nombre', 'Nombre completo', datos, errores, obligatorio=True) }}
+    {{ m.campo('usuario', 'Usuario', datos, errores, obligatorio=True, ayuda='Minúsculas, sin espacios. Ej.: rosa.atencion', extra='autocapitalize="none" autocomplete="off"') }}
+    {{ m.campo('clave', 'Contraseña inicial', {}, errores, tipo='password', obligatorio=True, ayuda='Mínimo 8 caracteres, con letras y números.', extra='autocomplete="new-password"') }}
+    <fieldset class="pila-chica"><legend class="etiqueta">Rol</legend>
+      <div class="opciones">
+        <label class="opcion"><input type="radio" name="rol" value="personal" {% if datos.get('rol', 'personal') == 'personal' %}checked{% endif %}><span><strong>Personal</strong><br><span class="pequeno suave">Clientes, pedidos y despacho</span></span></label>
+        <label class="opcion"><input type="radio" name="rol" value="propietario" {% if datos.get('rol') == 'propietario' %}checked{% endif %}><span><strong>Propietario</strong><br><span class="pequeno suave">Todo, incluidos precios y bitácora</span></span></label>
+      </div></fieldset>
+    <button class="btn btn-primario" type="submit">Crear usuario</button>
+  </form>
+
+  <form method="post" action="{{ url_for('usuarios.capacitacion') }}" class="tarjeta relleno pila" novalidate aria-labelledby="titulo-cap">
+    {{ m.csrf() }}
+    <h2 id="titulo-cap">Registrar capacitación (RNF-03)</h2>
+    <div class="campo{% if errores_cap.get('id_usuario') %} con-error{% endif %}"><label for="c-usuario">Trabajador</label>
+      <select id="c-usuario" name="id_usuario" class="entrada"><option value="">Elija…</option>{% for u in usuarios if u.activo %}<option value="{{ u.id_usuario }}" {% if datos_cap.get('id_usuario')|string == u.id_usuario|string %}selected{% endif %}>{{ u.nombre }} ({{ u.usuario }})</option>{% endfor %}</select>
+      {% if errores_cap.get('id_usuario') %}<span class="error-campo">{{ errores_cap.id_usuario }}</span>{% endif %}</div>
+    <div class="rejilla-2">
+      {{ m.campo('fecha', 'Fecha', datos_cap, errores_cap, tipo='date', obligatorio=True) }}
+      {{ m.campo('duracion_min', 'Duración (minutos)', datos_cap, errores_cap, tipo='number', obligatorio=True, extra='min="1" max="480"') }}
+    </div>
+    {{ m.campo('tema', 'Tema', datos_cap, errores_cap, obligatorio=True, ayuda='Ej.: Registrar y repetir pedidos') }}
+    {{ m.campo('acta_ref', 'N.° de acta (opcional)', datos_cap, errores_cap) }}
+    <button class="btn btn-primario" type="submit">Registrar</button>
+    {% if capacitaciones %}
+    <div class="pila-chica"><h3>Últimas capacitaciones</h3>
+      {% for c in capacitaciones %}<div class="linea-punteada"><span>{{ c.fecha|fecha }} · {{ c.usuario.usuario }} · {{ c.tema }}</span><strong>{{ c.duracion_min }} min</strong></div>{% endfor %}
+    </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

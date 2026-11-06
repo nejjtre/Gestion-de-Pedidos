@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block cuerpo %}
+{% if current_user.is_authenticated %}{{ super() }}{% else %}
+<main class="contenido"><div class="error-pagina"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="96" height="96"><span class="codigo">{{ codigo }}</span><h1>{{ titulo }}</h1><p class="suave">{{ mensaje }}</p><a class="btn btn-primario" href="{{ url_for('auth.login') }}">Ir al inicio de sesión</a></div></main>
+{% endif %}
+{% endblock %}
+{% block contenido %}
+<div class="error-pagina"><span class="codigo">{{ codigo }}</span><h1>{{ titulo }}</h1><p class="suave">{{ mensaje }}</p><a class="btn btn-primario" href="{{ url_for('inicio.inicio') }}">Volver al inicio</a></div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% set menu = 'productos' %}
+{% block titulo %}Productos y precios{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Productos y precios</span></nav>
+<div class="entre-abajo">
+  <div class="pila-chica"><h1>Productos y precios</h1><p class="suave">Precio minorista y mayorista de cada producto, y dónde se recoge.{% if not current_user.es_propietario %} Solo el propietario cambia precios.{% endif %}</p></div>
+  {% if current_user.es_propietario %}<a class="btn btn-primario btn-grande" href="{{ url_for('productos.nuevo') }}">+ Nuevo producto</a>{% endif %}
+</div>
+<form class="entre" method="get" action="{{ url_for('productos.lista') }}">
+  <nav class="filtros" aria-label="Categorías">
+    <a class="filtro" href="{{ url_for('productos.lista', q=texto or None, inactivos='1' if ver_inactivos else None) }}"{% if not categoria %} aria-current="true"{% endif %}>Todos</a>
+    {% for c in categorias %}<a class="filtro" href="{{ url_for('productos.lista', categoria=c, q=texto or None, inactivos='1' if ver_inactivos else None) }}"{% if categoria == c %} aria-current="true"{% endif %}>{{ c }}</a>{% endfor %}
+  </nav>
+  <div class="en-linea">
+    {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+    <label for="q" class="solo-lector">Buscar producto</label>
+    <input id="q" name="q" type="search" class="entrada" placeholder="Buscar producto o código" value="{{ texto }}">
+    {% if current_user.es_propietario %}<label class="en-linea pequeno"><input type="checkbox" name="inactivos" value="1" {% if ver_inactivos %}checked{% endif %}> Ver no disponibles</label>{% endif %}
+    <button class="btn btn-secundario btn-chico" type="submit">Buscar</button>
+  </div>
+</form>
+{% if productos %}
+<section class="catalogo" aria-label="Catálogo">
+  {% for p in productos %}
+  <article class="producto">
+    <div class="producto-imagen">{{ m.icono_producto(p.icono) }}<span class="chip izq chip-{{ p.ubicacion }}">{{ p.ubicacion_texto }}</span>{% if not p.activo %}<span class="chip der chip-inactivo">No disponible</span>{% endif %}</div>
+    <span class="producto-nombre">{{ p.nombre }}</span>
+    <span class="mini suave">{{ p.codigo }} · {{ p.unidad_venta }}{% if p.es_saco %} · saco completo{% endif %}</span>
+    <div class="precios-doble">
+      <div><span class="rotulo">MINORISTA</span><span class="cifra num">{{ p.precio_minorista|soles }}</span></div>
+      <div class="may"><span class="rotulo">MAYORISTA</span><span class="cifra num">{{ p.precio_mayorista|soles }}</span></div>
+    </div>
+    {% if current_user.es_propietario %}
+    <div class="en-linea">
+      <a class="btn btn-secundario btn-chico" href="{{ url_for('productos.editar', id_producto=p.id_producto) }}">Editar precio</a>
+      <form method="post" action="{{ url_for('productos.estado', id_producto=p.id_producto) }}">{{ m.csrf() }}<input type="hidden" name="activo" value="{{ '0' if p.activo else '1' }}">
+        <button class="btn btn-secundario btn-chico" type="submit">{{ 'Retirar' if p.activo else 'Reactivar' }}</button></form>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<p class="vacio tarjeta">No hay productos que coincidan.</p>
+{% endif %}
+{% endblock %}

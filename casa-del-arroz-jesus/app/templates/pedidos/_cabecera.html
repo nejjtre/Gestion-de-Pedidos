@@ -1,0 +1,15 @@
+<nav class="ruta no-imprimir" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><a href="{{ url_for('pedidos.en_curso') }}">Pedidos en curso</a><span aria-hidden="true">›</span><span aria-current="page">{{ titulo }}</span></nav>
+<div class="entre-abajo">
+  <div class="pila-chica">
+    <h1>{{ titulo }}</h1>
+    <div class="en-linea"><strong>{{ pedido.numero }}</strong><span aria-hidden="true">·</span>
+      {% if pedido.cliente.es_cliente_general or pedido.cliente.eliminado_en %}<span>{{ pedido.cliente.nombre }}</span>
+      {% else %}<a href="{{ url_for('clientes.ficha', id_cliente=pedido.cliente.id_cliente) }}">{{ pedido.cliente.nombre }}</a>{% endif %}
+      {{ m.chip_tipo(pedido.tipo) }}{{ m.chip_estado(pedido.estado) }}
+      {% if pedido.origen %}<span class="mini suave">repetido de {{ pedido.origen.numero }}</span>{% endif %}
+    </div>
+  </div>
+  <a class="btn btn-secundario no-imprimir" href="{{ url_for('pedidos.en_curso') }}">← Pedidos en curso</a>
+</div>
+{% set paso = {'registrado': 1, 'en_consolidacion': 2, 'verificado': 3, 'entregado': 4, 'anulado': -1}[pedido.estado] %}
+{% if paso >= 0 %}{{ m.pasos(paso) }}{% endif %}

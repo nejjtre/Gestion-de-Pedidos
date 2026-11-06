@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% set menu = 'curso' %}
+{% block titulo %}Pedidos en curso{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Pedidos en curso</span></nav>
+<div class="entre-abajo">
+  <div class="pila-chica"><span class="etiqueta-sup">Hoy · en curso y entregados del día</span><h1>Pedidos en curso</h1></div>
+  <div class="en-linea">
+    <a class="btn btn-secundario" href="{{ url_for('pedidos.en_curso', estado=filtro) }}">Actualizar</a>
+    <a class="btn btn-primario btn-grande" href="{{ url_for('clientes.buscar') }}">+ Nuevo pedido</a>
+  </div>
+</div>
+<nav class="filtros" aria-label="Filtrar por estado">
+  <a class="filtro" href="{{ url_for('pedidos.en_curso') }}"{% if filtro == 'todos' %} aria-current="true"{% endif %}>Todos <span class="cuenta">{{ total }}</span></a>
+  {% for e in ('registrado', 'en_consolidacion', 'verificado', 'entregado') %}
+  <a class="filtro" href="{{ url_for('pedidos.en_curso', estado=e) }}"{% if filtro == e %} aria-current="true"{% endif %}>{{ etiquetas[e] }} <span class="cuenta">{{ conteo[e] }}</span></a>
+  {% endfor %}
+</nav>
+<section class="tarjeta" aria-label="Lista de pedidos">
+  {% if pedidos %}
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th scope="col">Pedido</th><th scope="col">Cliente</th><th scope="col">Tipo</th><th scope="col" class="derecha">Productos</th><th scope="col" class="derecha">Total</th><th scope="col">Registrado</th><th scope="col">Estado</th><th scope="col" class="derecha">Acción</th></tr></thead>
+      <tbody>
+        {% for p in pedidos %}
+        <tr>
+          <td class="negrita">{{ p.numero }}</td>
+          <td>{{ p.cliente.nombre }}</td>
+          <td>{{ m.chip_tipo(p.tipo) }}</td>
+          <td class="derecha num">{{ p.detalles|length }}</td>
+          <td class="derecha negrita num">{{ p.total|soles }}</td>
+          <td class="suave num">{{ p.creado_en.strftime('%H:%M') }}</td>
+          <td>{{ m.chip_estado(p.estado) }}</td>
+          <td class="derecha">
+            {% if p.estado == 'registrado' %}<a class="btn btn-primario btn-chico" href="{{ url_for('pedidos.resumen', id_pedido=p.id_pedido) }}">Consolidar</a>
+            {% elif p.estado in ('en_consolidacion', 'verificado') %}<a class="btn btn-primario btn-chico" href="{{ url_for('pedidos.verificar', id_pedido=p.id_pedido) }}">{{ 'Verificar' if p.estado == 'en_consolidacion' else 'Entregar' }}</a>
+            {% else %}<a class="btn btn-secundario btn-chico" href="{{ url_for('pedidos.resumen', id_pedido=p.id_pedido) }}">Ver</a>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="vacio">{{ 'No hay pedidos en curso.' if filtro == 'todos' else 'No hay pedidos en este estado.' }}</p>
+  {% endif %}
+</section>
+{% endblock %}

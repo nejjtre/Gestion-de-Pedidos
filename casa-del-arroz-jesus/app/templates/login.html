@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block cuerpo %}
+<div class="login">
+  <section class="login-marca" aria-label="{{ NOMBRE_COMERCIO }}">
+    <svg class="granos" viewBox="0 0 200 200" aria-hidden="true"><g fill="#F5B700"><ellipse cx="40" cy="40" rx="10" ry="4" transform="rotate(-30 40 40)"/><ellipse cx="90" cy="30" rx="10" ry="4" transform="rotate(20 90 30)"/><ellipse cx="140" cy="50" rx="10" ry="4" transform="rotate(-50 140 50)"/><ellipse cx="60" cy="90" rx="10" ry="4" transform="rotate(40 60 90)"/><ellipse cx="110" cy="80" rx="10" ry="4" transform="rotate(-15 110 80)"/><ellipse cx="160" cy="110" rx="10" ry="4" transform="rotate(30 160 110)"/><ellipse cx="30" cy="140" rx="10" ry="4" transform="rotate(-40 30 140)"/><ellipse cx="90" cy="140" rx="10" ry="4" transform="rotate(10 90 140)"/><ellipse cx="140" cy="160" rx="10" ry="4" transform="rotate(-25 140 160)"/><ellipse cx="70" cy="180" rx="10" ry="4" transform="rotate(35 70 180)"/></g></svg>
+    <div class="login-logo">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="Logotipo de {{ NOMBRE_COMERCIO }}">
+      <div class="marca-texto"><span class="marca-nombre">La Casa del Arroz <span>Jesús</span></span><span class="marca-lema">{{ LEMA }}</span></div>
+    </div>
+    <div class="login-mensaje">
+      <h1>Atiende cada pedido más rápido, sin buscar en el cuaderno.</h1>
+      <p>Clientes, historial de compras, pedidos y despacho en un solo lugar.</p>
+    </div>
+    <span class="pequeno">Sistema de gestión de clientes · Huánuco</span>
+  </section>
+  <main class="login-formulario">
+    <form method="post" aria-labelledby="titulo-login" novalidate>
+      {{ m.csrf() }}
+      <div class="pila-chica">
+        <h2 id="titulo-login">Iniciar sesión</h2>
+        <p class="suave">Ingrese con el usuario que le asignó el propietario.</p>
+      </div>
+      {% with mensajes = get_flashed_messages(with_categories=true) %}{% for categoria, texto in mensajes %}<div class="aviso aviso-{{ categoria }}">{{ texto }}</div>{% endfor %}{% endwith %}
+      {% if error %}<div class="aviso aviso-error" role="alert">{{ error }}</div>{% endif %}
+      <div class="campo">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" name="usuario" class="entrada" autocomplete="username" autocapitalize="none" value="{{ nombre_usuario }}" required autofocus>
+      </div>
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <div class="clave-envoltura">
+          <input id="clave" name="clave" type="password" class="entrada" autocomplete="current-password" required>
+          <button type="button" class="boton-texto" data-mostrar-clave="clave" aria-controls="clave">Mostrar</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primario btn-grande btn-bloque">Ingresar</button>
+      <p class="pequeno suave">¿Olvidó su contraseña? Pídale al propietario que la restablezca. Por seguridad, el acceso se bloquea tras 5 intentos fallidos.</p>
+    </form>
+  </main>
+</div>
+{% endblock %}

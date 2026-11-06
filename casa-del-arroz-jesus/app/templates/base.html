@@ -1,0 +1,66 @@
+{% import '_macros.html' as m with context %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block titulo %}Inicio{% endblock %} · {{ NOMBRE_COMERCIO }}</title>
+<link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ VERSION }}">
+</head>
+<body>
+{% block cuerpo %}
+<div class="pagina">
+  <header>
+    <div class="franja"><em>{{ LEMA }}</em><span>Sistema de gestión de clientes y pedidos</span></div>
+    <div class="barra">
+      <a class="marca" href="{{ url_for('inicio.inicio') }}" aria-label="{{ NOMBRE_COMERCIO }}, ir al inicio">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+        <span class="marca-texto"><span class="marca-nombre">La Casa del Arroz <span>Jesús</span></span><span class="marca-lema">{{ LEMA }}</span></span>
+      </a>
+      <form class="buscador-global" role="search" action="{{ url_for('clientes.buscar') }}" method="get">
+        <label for="busqueda-global" class="solo-lector">Buscar cliente</label>
+        <input id="busqueda-global" name="q" type="search" placeholder="Buscar cliente por nombre, referencia o teléfono" autocomplete="off" value="{{ request.args.get('q', '') if request.endpoint == 'clientes.buscar' else '' }}">
+        <button type="submit" aria-label="Buscar">{{ m.lupa() }}</button>
+      </form>
+      <div class="usuario-sesion">
+        <span class="avatar claro" aria-hidden="true">{{ current_user.iniciales }}</span>
+        <span class="usuario-datos">
+          <a class="nombre-largo enlace-blanco" href="{{ url_for('usuarios.mi_clave') }}" title="Cambiar mi contraseña">{{ current_user.nombre }}</a>
+          <form action="{{ url_for('auth.logout') }}" method="post">{{ m.csrf() }}<button type="submit" class="enlace-boton">Cerrar sesión</button></form>
+        </span>
+      </div>
+    </div>
+    <nav class="menu" aria-label="Menú principal">
+      {% set opciones = [
+        ('inicio', 'Inicio', url_for('inicio.inicio'), True),
+        ('pedido', 'Nuevo pedido', url_for('clientes.buscar'), True),
+        ('curso', 'Pedidos en curso', url_for('pedidos.en_curso'), True),
+        ('clientes', 'Clientes', url_for('clientes.buscar', vista='clientes'), True),
+        ('productos', 'Productos y precios', url_for('productos.lista'), True),
+        ('bitacora', 'Bitácora y exportación', url_for('bitacora.index'), current_user.es_propietario),
+        ('reportes', 'Ventas del día', url_for('reportes.ventas'), current_user.es_propietario),
+        ('usuarios', 'Usuarios', url_for('usuarios.index'), current_user.es_propietario),
+      ] %}
+      {% for clave, texto, enlace, visible in opciones if visible %}
+      <a href="{{ enlace }}"{% if menu == clave %} aria-current="page"{% endif %}>{{ texto }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main class="contenido" id="contenido">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+    <div class="mensajes" role="status">
+      {% for categoria, texto in mensajes %}<div class="aviso aviso-{{ categoria }}">{{ texto }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="pie"><span>{{ NOMBRE_COMERCIO }} · {{ LEMA }}</span><span>Sistema de gestión de clientes v{{ VERSION }}</span></footer>
+</div>
+{% endblock %}
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ VERSION }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

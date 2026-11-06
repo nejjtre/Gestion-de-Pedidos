@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% set menu = 'reportes' %}
+{% block titulo %}Ventas del día{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Ventas del día</span></nav>
+<div class="entre-abajo">
+  <div class="pila-chica"><h1>Ventas por cliente</h1><p class="suave">Pedidos no anulados del {{ dia|fecha }}. Uso interno del propietario.</p></div>
+  <form class="en-linea" method="get">
+    <label for="dia" class="solo-lector">Día</label><input id="dia" name="dia" type="date" class="entrada" value="{{ dia.isoformat() }}">
+    <button class="btn btn-secundario btn-chico" type="submit">Ver</button>
+    <a class="btn btn-primario btn-chico" href="{{ url_for('reportes.ventas_xlsx', dia=dia.isoformat()) }}">Descargar Excel</a>
+  </form>
+</div>
+<section class="rejilla-4">
+  <div class="kpi"><span class="titulo">Pedidos</span><span class="valor">{{ n }}</span></div>
+  <div class="kpi"><span class="titulo">Clientes atendidos</span><span class="valor">{{ filas|length }}</span></div>
+  <div class="kpi"><span class="titulo">Pedidos mayoristas</span><span class="valor">{{ filas|sum(attribute='mayoristas') }}</span></div>
+  <div class="kpi"><span class="titulo">Total del día</span><span class="valor ladrillo">{{ total|soles }}</span></div>
+</section>
+<section class="tarjeta">
+  {% if filas %}
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th scope="col">Cliente</th><th scope="col">Código</th><th scope="col" class="derecha">Pedidos</th><th scope="col" class="derecha">Mayoristas</th><th scope="col" class="derecha">Total</th></tr></thead>
+      <tbody>
+        {% for f in filas %}
+        <tr><td class="negrita">{{ f.cliente.nombre }}</td><td class="mono">{{ f.cliente.codigo }}</td><td class="derecha num">{{ f.pedidos }}</td><td class="derecha num">{{ f.mayoristas }}</td><td class="derecha negrita num">{{ f.total|soles }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="vacio">Sin ventas registradas ese día.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% set menu = 'productos' %}
+{% set editando = producto is not none %}
+{% block titulo %}{{ 'Editar producto' if editando else 'Nuevo producto' }}{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><a href="{{ url_for('productos.lista') }}">Productos y precios</a><span aria-hidden="true">›</span><span aria-current="page">{{ 'Editar' if editando else 'Nuevo producto' }}</span></nav>
+<h1>{{ 'Editar ' ~ producto.nombre if editando else 'Registrar producto' }}</h1>
+{% if errores %}<div class="aviso aviso-error" role="alert">Revise los datos marcados.</div>{% endif %}
+<div class="fila">
+  <form method="post" class="principal tarjeta relleno pila" novalidate>
+    {{ m.csrf() }}
+    <div class="rejilla-2">
+      {{ m.campo('codigo', 'Código', datos, errores, obligatorio=True, ayuda='Ej.: ARR-E50', extra='maxlength="20" autocapitalize="characters"') }}
+      {{ m.campo('nombre', 'Nombre', datos, errores, obligatorio=True, extra='maxlength="100"') }}
+      <div class="campo{% if errores.get('categoria') %} con-error{% endif %}">
+        <label for="f-categoria">Categoría <span class="obligatorio">*</span></label>
+        <select id="f-categoria" name="categoria" class="entrada">
+          {% for c in categorias %}<option value="{{ c }}" {% if datos.get('categoria') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+        {% if errores.get('categoria') %}<span class="error-campo">{{ errores.categoria }}</span>{% endif %}
+      </div>
+      {{ m.campo('unidad_venta', 'Unidad de venta', datos, errores, obligatorio=True, ayuda='Ej.: saco 50 kg, bolsa 1 kg, lata, kg', extra='maxlength="20"') }}
+      {{ m.campo('precio_minorista', 'Precio minorista (S/)', datos, errores, obligatorio=True, extra='inputmode="decimal"') }}
+      {{ m.campo('precio_mayorista', 'Precio mayorista (S/)', datos, errores, obligatorio=True, ayuda='Igual o menor que el minorista.', extra='inputmode="decimal"') }}
+    </div>
+    <fieldset class="pila-chica">
+      <legend class="etiqueta">Ubicación para el recojo</legend>
+      <div class="opciones">
+        <label class="opcion"><input type="radio" name="ubicacion" value="almacen" {% if datos.get('ubicacion') == 'almacen' %}checked{% endif %}><span><strong>Almacén</strong><br><span class="pequeno suave">Sacos y bultos</span></span></label>
+        <label class="opcion"><input type="radio" name="ubicacion" value="mostrador" {% if datos.get('ubicacion') == 'mostrador' %}checked{% endif %}><span><strong>Mostrador</strong><br><span class="pequeno suave">Productos sueltos</span></span></label>
+      </div>
+      {% if errores.get('ubicacion') %}<span class="error-campo">{{ errores.ubicacion }}</span>{% endif %}
+    </fieldset>
+    <label class="consentimiento"><input type="checkbox" name="es_saco" value="1" {% if datos.get('es_saco') in (True, '1', 'on') %}checked{% endif %}>
+      <span><strong>Es un saco completo.</strong> Si el pedido lleva al menos uno, se vuelve mayorista (RN-03).</span></label>
+    <div class="acciones">
+      <a class="btn btn-secundario" href="{{ url_for('productos.lista') }}">Cancelar</a>
+      <button type="submit" class="btn btn-primario">Guardar</button>
+    </div>
+  </form>
+  <aside class="lateral pila">
+    <div class="nota-lateral dorada"><span>Los pedidos ya registrados conservan el precio con el que se vendieron. Cada cambio de precio queda en la bitácora.</span></div>
+  </aside>
+</div>
+{% endblock %}

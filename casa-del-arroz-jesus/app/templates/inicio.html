@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% set menu = 'inicio' %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<section class="hero" aria-labelledby="saludo">
+  <div class="pila">
+    <span class="etiqueta-sup">{{ dia|capitalize }} · {{ momento|fecha }}</span>
+    <h1 id="saludo">{{ saludo }}, {{ current_user.nombre.split()[0] }}</h1>
+    <p>Hay {{ datos.en_curso }} pedido(s) en curso. Los pedidos habituales se repiten con un clic desde la ficha del cliente.</p>
+    <div class="en-linea">
+      <a class="btn btn-oscuro btn-grande" href="{{ url_for('clientes.buscar') }}">Nuevo pedido</a>
+      <a class="btn btn-secundario btn-grande" href="{{ url_for('pedidos.en_curso') }}">Ver pedidos en curso</a>
+    </div>
+  </div>
+  <svg viewBox="0 0 110 100" aria-hidden="true"><path d="M30 18h50l-6 12 14 18v38a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8V48l14-18z" fill="#FFF1D6" stroke="#2B1D12" stroke-width="3" stroke-linejoin="round"/><path d="M36 30h38" stroke="#2B1D12" stroke-width="3" stroke-linecap="round"/><rect x="36" y="52" width="38" height="22" rx="4" fill="#C2410C"/><ellipse cx="46" cy="63" rx="4" ry="2" fill="#fff"/><ellipse cx="55" cy="61" rx="4" ry="2" fill="#fff"/><ellipse cx="64" cy="63" rx="4" ry="2" fill="#fff"/></svg>
+</section>
+
+<section class="rejilla-4" aria-label="Resumen de hoy">
+  <a class="kpi" href="{{ url_for('pedidos.en_curso') }}"><span class="titulo">Pedidos en curso</span><span class="valor ladrillo">{{ datos.en_curso }}</span><span class="pequeno suave">{{ datos.en_consolidacion }} en consolidación</span></a>
+  <div class="kpi"><span class="titulo">Entregados hoy</span><span class="valor verde">{{ datos.entregados }}</span><span class="pequeno suave">desde las 00:00</span></div>
+  <div class="kpi"><span class="titulo">Clientes nuevos</span><span class="valor">{{ datos.clientes_nuevos }}</span><span class="pequeno suave">registrados hoy</span></div>
+  <div class="kpi"><span class="titulo">Pedidos mayoristas</span><span class="valor">{{ datos.mayoristas }}</span><span class="pequeno suave">de {{ datos.pedidos_hoy }} pedidos de hoy</span></div>
+</section>
+
+<div class="fila">
+  <section class="principal pila" aria-labelledby="accesos">
+    <h2 id="accesos">Accesos rápidos</h2>
+    <div class="rejilla-2">
+      <a class="acceso" href="{{ url_for('clientes.buscar') }}"><span class="icono naranja">{{ m.lupa('#9A3412') }}</span>Buscar cliente</a>
+      <a class="acceso" href="{{ url_for('clientes.nuevo') }}"><span class="icono verde"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1D6B3A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 20c1-4 4-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg></span>Registrar cliente</a>
+      <a class="acceso" href="{{ url_for('pedidos.nuevo', general=1) }}"><span class="icono azul"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1C3A5E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 7H7"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg></span>Venta rápida (cliente general)</a>
+      <a class="acceso" href="{{ url_for('productos.lista') }}"><span class="icono morado"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4B2E83" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5v10l-9 5-9-5z"/><path d="M3 9l9 5 9-5M12 14v10"/></svg></span>Productos y precios</a>
+    </div>
+  </section>
+  <section class="lateral tarjeta" aria-labelledby="ultimos">
+    <div class="entre tarjeta-cuerpo"><h2 id="ultimos">Últimos pedidos</h2><a class="negrita" href="{{ url_for('pedidos.en_curso') }}">Ver todos</a></div>
+    {% for p in ultimos %}
+    <a class="lista-fila" href="{{ url_for('pedidos.resumen', id_pedido=p.id_pedido) }}"><span class="crece">{{ p.numero }} · {{ p.cliente.nombre }}</span>{{ m.chip_estado(p.estado) }}</a>
+    {% else %}
+    <p class="vacio">Aún no hay pedidos.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

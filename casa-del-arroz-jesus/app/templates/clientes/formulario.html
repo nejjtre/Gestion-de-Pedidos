@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% set menu = 'clientes' %}
+{% set editando = cliente is not none %}
+{% block titulo %}{{ 'Editar cliente' if editando else 'Registrar cliente' }}{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><a href="{{ url_for('clientes.buscar', vista='clientes') }}">Clientes</a><span aria-hidden="true">›</span><span aria-current="page">{{ 'Editar' if editando else 'Registrar cliente' }}</span></nav>
+<div class="pila-chica">
+  <h1>{{ 'Editar datos de ' ~ cliente.nombre if editando else 'Registrar cliente nuevo' }}</h1>
+  <p class="suave">Nombre y teléfono son obligatorios. Los campos con <span class="obligatorio">*</span> deben completarse.</p>
+</div>
+
+{% if duplicado %}
+<div class="aviso aviso-alerta" role="alert">
+  <div class="pila-chica">
+    <span>Este cliente ya está registrado: <strong>{{ duplicado.nombre }}</strong> ({{ duplicado.codigo }}). No se creó un duplicado.</span>
+    <span class="en-linea"><a class="btn btn-secundario btn-chico" href="{{ url_for('clientes.ficha', id_cliente=duplicado.id_cliente) }}">Ver su ficha</a><a class="btn btn-primario btn-chico" href="{{ url_for('pedidos.nuevo', cliente=duplicado.id_cliente) }}">Registrar su pedido</a></span>
+  </div>
+</div>
+{% elif errores %}
+<div class="aviso aviso-error" role="alert">Revise los datos marcados.</div>
+{% endif %}
+
+<div class="fila">
+  <form method="post" class="principal tarjeta relleno pila" novalidate aria-label="Datos del cliente">
+    {{ m.csrf() }}
+    <div class="rejilla-2">
+      {{ m.campo('nombre', 'Nombres y apellidos', datos, errores, obligatorio=True, extra='autocomplete="off" maxlength="100"') }}
+      {{ m.campo('telefono', 'Teléfono o celular', datos, errores, tipo='tel', obligatorio=True, extra='inputmode="tel" maxlength="20"') }}
+      {{ m.campo('documento', 'DNI o RUC (opcional)', datos, errores, ayuda='Solo si pide boleta o factura.', extra='inputmode="numeric" maxlength="11"') }}
+      {{ m.campo('referencia', 'Referencia o dirección', datos, errores, ayuda='Ej.: Puesto 112, Mercado Modelo.', extra='maxlength="120"') }}
+    </div>
+    <fieldset class="pila-chica">
+      <legend class="etiqueta">Tipo de cliente</legend>
+      <div class="opciones">
+        <label class="opcion"><input type="radio" name="tipo" value="minorista" {% if datos.get('tipo', 'minorista') == 'minorista' %}checked{% endif %}><span class="pila-chica"><strong>Minorista</strong><span class="pequeno suave">Compra regular</span></span></label>
+        <label class="opcion"><input type="radio" name="tipo" value="mayorista" {% if datos.get('tipo') == 'mayorista' %}checked{% endif %}><span class="pila-chica"><strong>Mayorista</strong><span class="pequeno suave">Compra frecuente por mayor</span></span></label>
+      </div>
+      <span class="ayuda">El precio de cada pedido se decide por el pedido (10 productos o más, o un saco completo), no por este dato.</span>
+    </fieldset>
+    {% if not editando %}
+    <div class="consentimiento{% if errores.get('consentimiento') %} con-error{% endif %}">
+      <input id="consentimiento" name="consentimiento" type="checkbox" value="1" {% if datos.get('consentimiento') %}checked{% endif %} required aria-required="true">
+      <label for="consentimiento"><strong>El cliente autoriza el uso de sus datos</strong> para registrar y atender sus pedidos en esta tienda, conforme a la Ley N.° 29733 de Protección de Datos Personales. <span class="obligatorio">*</span></label>
+    </div>
+    {% if errores.get('consentimiento') %}<span class="error-campo" role="alert">{{ errores.consentimiento }}</span>{% endif %}
+    {% endif %}
+    <div class="acciones">
+      <a class="btn btn-secundario" href="{{ url_for('clientes.ficha', id_cliente=cliente.id_cliente) if editando else url_for('clientes.buscar') }}">Cancelar</a>
+      {% if editando %}
+      <button type="submit" class="btn btn-primario">Guardar cambios</button>
+      {% else %}
+      <button type="submit" name="siguiente" value="ficha" class="btn btn-secundario">Guardar</button>
+      <button type="submit" name="siguiente" value="pedido" class="btn btn-primario">Guardar y registrar pedido</button>
+      {% endif %}
+    </div>
+  </form>
+  <aside class="lateral pila">
+    <div class="tarjeta dorada relleno pila-chica">
+      <h2>¿Por qué registrarlo?</h2>
+      <p>En su próxima visita lo encontrará por nombre o teléfono y podrá repetir su pedido habitual con un clic.</p>
+    </div>
+    <div class="tarjeta relleno pila-chica">
+      <h3>Datos protegidos</h3>
+      <ul class="suave pila-chica">
+        <li>Solo el personal con usuario ve la ficha.</li>
+        <li>Las exportaciones usan el código del cliente, no su nombre.</li>
+        <li>El cliente puede pedir que se borren sus datos.</li>
+      </ul>
+    </div>
+    {% if editando and current_user.es_propietario %}
+    <form method="post" action="{{ url_for('clientes.eliminar', id_cliente=cliente.id_cliente) }}" class="tarjeta relleno pila-chica" data-confirmar="¿Borrar los datos personales de {{ cliente.nombre }}? Sus pedidos se conservarán sin nombre. Esta acción no se puede deshacer.">
+      {{ m.csrf() }}
+      <h3>Eliminar datos del cliente</h3>
+      <p class="pequeno suave">Solo a pedido del titular (Ley N.° 29733). El historial se conserva sin datos personales.</p>
+      <button type="submit" class="btn btn-peligro">Eliminar datos</button>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

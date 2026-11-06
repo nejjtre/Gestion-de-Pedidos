@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% set menu = 'curso' %}
+{% block titulo %}Verificar y entregar {{ pedido.numero }}{% endblock %}
+{% block contenido %}
+{% with titulo = 'Verificar y entregar' %}{% include 'pedidos/_cabecera.html' %}{% endwith %}
+{% set marcados = pedido.detalles|selectattr('verificado')|list|length %}
+{% set total = pedido.detalles|length %}
+{% set editable = pedido.estado == 'en_consolidacion' %}
+
+<form method="post" class="fila" id="form-verificar" data-faltan-confirmar>
+  {{ m.csrf() }}
+  <input type="hidden" name="confirmar" value="{{ '1' if pedir_confirmacion else '0' }}" id="campo-confirmar">
+  <section class="principal tarjeta" aria-labelledby="titulo-lista" data-verificacion>
+    <div class="tarjeta-cabeza"><h2 id="titulo-lista">{{ 'Marque cada producto revisado' if editable else 'Productos verificados' }}</h2><span class="negrita" id="progreso-texto">{{ marcados }} de {{ total }} verificados</span></div>
+    <progress class="barra-progreso" id="progreso-barra" max="{{ total }}" value="{{ marcados }}" aria-label="Avance de la verificación"></progress>
+    {% for ubicacion, detalles in grupos.items() %}{% for d in detalles %}
+    <div class="item-verificar">
+      <input class="casilla" type="checkbox" id="v{{ d.id_producto }}" name="verificado" value="{{ d.id_producto }}"
+             data-url="{{ url_for('api.marcar', id_pedido=pedido.id_pedido, id_producto=d.id_producto) }}" data-nombre="{{ d.producto.nombre }} ×{{ d.cantidad|cantidad }}"
+             {% if d.verificado %}checked{% endif %} {% if not editable %}disabled{% endif %}>
+      <label for="v{{ d.id_producto }}">
+        <span class="negrita">{{ d.producto.nombre }}</span>
+        <span class="en-linea"><span class="chip chip-{{ 'almacen' if ubicacion == 'Almacén' else 'mostrador' }}">{{ ubicacion }}</span><span class="cantidad-grande num">×{{ d.cantidad|cantidad }}</span></span>
+      </label>
+    </div>
+    {% endfor %}{% endfor %}
+  </section>
+
+  <aside class="lateral tarjeta relleno pila" aria-label="Entrega">
+    {% set faltan_lista = pedido.detalles|rejectattr('verificado')|list %}
+    {% if pedir_confirmacion %}
+    <div class="aviso aviso-alerta" role="alert">
+      <div class="pila-chica"><strong>Faltan {{ faltan|length }} producto(s).</strong><span>{{ faltan|join(', ') }}</span><span>¿Desea continuar de todos modos? Pulse el botón otra vez para confirmar.</span></div>
+    </div>
+    {% elif editable %}
+    <div class="aviso aviso-alerta{% if not faltan_lista %} oculto{% endif %}" id="alerta-faltantes" role="alert">
+      <div class="pila-chica"><strong data-texto>Faltan {{ faltan_lista|length }} producto(s) por verificar</strong><span data-lista>{% for d in faltan_lista %}{{ d.producto.nombre }} ×{{ d.cantidad|cantidad }}{% if not loop.last %}, {% endif %}{% endfor %}</span></div>
+    </div>
+    <div class="aviso aviso-ok{% if faltan_lista %} oculto{% endif %}" id="aviso-completo" role="status">Pedido completo: todo verificado.</div>
+    {% endif %}
+    <dl class="datos-pedido">
+      <dt>Inicio de consolidación</dt><dd class="num">{{ pedido.inicio_consolidacion_en|hora }}</dd>
+      <dt>Verificado</dt><dd class="num">{{ pedido.verificado_en|hora if pedido.verificado_en else 'al confirmar' }}</dd>
+      <dt>Hora de entrega</dt><dd>al confirmar</dd>
+      <dt>Total a cobrar</dt><dd class="total-grande num">{{ pedido.total|soles }}</dd>
+    </dl>
+    {% if editable %}
+    <button type="submit" name="accion" value="entregar" class="btn {{ 'btn-verde' if not faltan_lista else 'btn-primario' }} btn-grande btn-bloque" id="boton-entregar">{{ 'Registrar entrega' if not faltan_lista else 'Entregar con faltantes' }}</button>
+    <button type="submit" name="accion" value="verificar" class="btn btn-secundario">Solo verificar (entregar después)</button>
+    {% elif pedido.estado == 'verificado' %}
+    <button type="submit" name="accion" value="entregar" class="btn btn-verde btn-grande btn-bloque">Registrar entrega</button>
+    {% endif %}
+    <a class="btn btn-secundario" href="{{ url_for('pedidos.resumen', id_pedido=pedido.id_pedido) }}">Volver al resumen</a>
+  </aside>
+</form>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% set menu = 'curso' %}
+{% block titulo %}Resumen de consolidación {{ pedido.numero }}{% endblock %}
+{% block contenido %}
+{% with titulo = 'Resumen de consolidación' %}{% include 'pedidos/_cabecera.html' %}{% endwith %}
+
+{% if pedido.estado == 'anulado' %}
+<div class="aviso aviso-error" role="alert">Pedido anulado el {{ pedido.anulado_en|fecha_hora }}. No se registra la consolidación.</div>
+{% elif pedido.estado == 'registrado' %}
+<div class="aviso aviso-info no-imprimir">Pulse «Iniciar consolidación» cuando empiece a reunir los productos: el sistema guardará la hora.</div>
+{% endif %}
+
+<div class="fila">
+  <div class="principal fila">
+    {% for ubicacion, detalles in grupos.items() if detalles %}
+    <section class="tarjeta grupo-ubicacion" aria-label="Recoger en {{ ubicacion }}">
+      <div class="en-linea">
+        <span class="icono {{ 'naranja' if ubicacion == 'Almacén' else 'azul' }}">
+          {% if ubicacion == 'Almacén' %}<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#9A3412" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/></svg>
+          {% else %}<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1C3A5E" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M5 13v7M19 13v7M4 9l2-5h12l2 5"/></svg>{% endif %}
+        </span>
+        <div class="pila-chica"><h2>{{ ubicacion }}</h2><span class="pequeno suave">{{ detalles|length }} producto(s) por recoger</span></div>
+      </div>
+      {% for d in detalles %}
+      <div class="item-recojo"><span class="nombre">{{ d.producto.nombre }}</span><span class="cantidad-grande num">×{{ d.cantidad|cantidad }}</span></div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  <aside class="lateral tarjeta relleno pila">
+    <h2>Datos del pedido</h2>
+    <dl class="datos-pedido">
+      <dt>Registrado</dt><dd class="num">{{ pedido.creado_en|hora }}</dd>
+      <dt>Inicio de consolidación</dt><dd class="num">{{ pedido.inicio_consolidacion_en|hora }}</dd>
+      {% if pedido.verificado_en %}<dt>Verificado</dt><dd class="num">{{ pedido.verificado_en|hora }}</dd>{% endif %}
+      {% if pedido.entregado_en %}<dt>Entregado</dt><dd class="num">{{ pedido.entregado_en|hora }}{% if pedido.con_faltantes %} (con faltantes){% endif %}</dd>{% endif %}
+      <dt>Productos</dt><dd>{{ pedido.detalles|length }} · {{ pedido.unidades|cantidad }} unid.</dd>
+      <dt>Atendió</dt><dd>{{ pedido.usuario.nombre }}</dd>
+      <dt>Total</dt><dd class="total-grande num">{{ pedido.total|soles }}</dd>
+    </dl>
+    <div class="pila-chica no-imprimir">
+      {% if pedido.estado == 'registrado' %}
+      <form method="post" action="{{ url_for('pedidos.consolidar', id_pedido=pedido.id_pedido) }}">{{ m.csrf() }}
+        <button type="submit" class="btn btn-primario btn-grande btn-bloque">Iniciar consolidación</button></form>
+      {% elif pedido.estado in ('en_consolidacion', 'verificado') %}
+      <a class="btn btn-primario btn-grande btn-bloque" href="{{ url_for('pedidos.verificar', id_pedido=pedido.id_pedido) }}">{{ 'Ir a verificar' if pedido.estado == 'en_consolidacion' else 'Registrar entrega' }}</a>
+      {% endif %}
+      <button type="button" class="btn btn-secundario" data-imprimir>Imprimir lista de recojo</button>
+      {% if current_user.es_propietario and pedido.estado in ('registrado', 'en_consolidacion', 'verificado') %}
+      <form method="post" action="{{ url_for('pedidos.anular', id_pedido=pedido.id_pedido) }}" data-confirmar="¿Anular el pedido {{ pedido.numero }}?">{{ m.csrf() }}
+        <button type="submit" class="btn btn-peligro btn-bloque">Anular pedido</button></form>
+      {% endif %}
+    </div>
+    <p class="mini suave">Las horas del sistema sirven para comprobar el registro; el tiempo del estudio se mide con cronómetro.</p>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% set menu = 'clientes' %}
+{% block titulo %}{{ cliente.nombre }}{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><a href="{{ url_for('clientes.buscar', vista='clientes') }}">Clientes</a><span aria-hidden="true">›</span><span aria-current="page">{{ cliente.nombre }}</span></nav>
+
+<section class="tarjeta" aria-labelledby="nombre-cliente">
+  <div class="ficha-cabeza">
+    <span class="avatar grande" aria-hidden="true">{{ cliente.iniciales }}</span>
+    <div class="datos">
+      <div class="en-linea"><h1 id="nombre-cliente">{{ cliente.nombre }}</h1>{{ m.chip_tipo(cliente.tipo) }}</div>
+      <span>Código {{ cliente.codigo }}{% if cliente.telefono %} · Tel. {{ cliente.telefono }}{% endif %}{% if cliente.referencia %} · {{ cliente.referencia }}{% endif %}</span>
+    </div>
+    {% if not cliente.eliminado_en %}
+    <div class="en-linea">
+      <a class="btn btn-transparente" href="{{ url_for('clientes.editar', id_cliente=cliente.id_cliente) }}">Editar datos</a>
+      <a class="btn btn-dorado" href="{{ url_for('pedidos.nuevo', cliente=cliente.id_cliente) }}">Nuevo pedido</a>
+    </div>
+    {% endif %}
+  </div>
+  <div class="estadisticas">
+    <div class="estadistica"><span class="titulo">Cliente desde</span><span class="valor">{{ cliente.creado_en|fecha }}</span></div>
+    <div class="estadistica"><span class="titulo">Pedidos</span><span class="valor">{{ total_pedidos }}</span></div>
+    <div class="estadistica"><span class="titulo">Última compra</span><span class="valor">{{ habitual.creado_en|fecha if habitual else '—' }}</span></div>
+    <div class="estadistica"><span class="titulo">Ticket promedio</span><span class="valor">{{ promedio|soles if habitual else '—' }}</span><span class="mini suave">últimos 5 pedidos</span></div>
+  </div>
+</section>
+
+{% if cliente.eliminado_en %}
+<div class="aviso aviso-info">Los datos personales de este cliente fueron eliminados el {{ cliente.eliminado_en|fecha }}.</div>
+{% endif %}
+
+<div class="fila">
+  <section class="lateral tarjeta relleno pila" aria-labelledby="habitual">
+    <div class="pila-chica"><h2 id="habitual">Pedido habitual</h2>
+      <span class="pequeno suave">{% if habitual %}Según su último pedido · {{ habitual.numero }}{% else %}Sin compras registradas{% endif %}</span></div>
+    {% if habitual %}
+    <div>
+      {% for d in habitual.detalles %}
+      <div class="linea-punteada"><span>{{ d.producto.nombre }}</span><span class="en-linea"><strong>×{{ d.cantidad|cantidad }}</strong><span class="suave num">{{ d.subtotal|soles }}</span></span></div>
+      {% endfor %}
+    </div>
+    <div class="entre"><strong>Total ({{ habitual.tipo }})</strong><span class="total-grande">{{ habitual.total|soles }}</span></div>
+    {% if not cliente.eliminado_en %}
+    <a class="btn btn-primario btn-grande" href="{{ url_for('pedidos.nuevo', cliente=cliente.id_cliente, repetir=habitual.id_pedido) }}">Repetir este pedido</a>
+    {% endif %}
+    {% endif %}
+  </section>
+  <section class="principal tarjeta" aria-labelledby="historial">
+    <div class="tarjeta-cuerpo entre"><h2 id="historial">Historial de compras</h2><span class="pequeno suave">{% if total_pedidos > 10 %}Mostrando 10 de {{ total_pedidos }}{% else %}{{ total_pedidos }} pedido(s){% endif %}</span></div>
+    {% if pedidos %}
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th scope="col">Pedido</th><th scope="col">Fecha</th><th scope="col">Productos y cantidades</th><th scope="col" class="derecha">Total</th><th scope="col">Estado</th><th scope="col"><span class="solo-lector">Acción</span></th></tr></thead>
+        <tbody>
+          {% for p in pedidos %}
+          <tr>
+            <td class="negrita"><a href="{{ url_for('pedidos.resumen', id_pedido=p.id_pedido) }}">{{ p.numero }}</a></td>
+            <td class="num">{{ p.creado_en|fecha_hora }}</td>
+            <td class="pequeno">{% for d in p.detalles %}{{ d.producto.nombre }} ×{{ d.cantidad|cantidad }}{% if not loop.last %}; {% endif %}{% endfor %}</td>
+            <td class="derecha negrita num">{{ p.total|soles }}</td>
+            <td>{{ m.chip_estado(p.estado) }}</td>
+            <td class="derecha">{% if not cliente.eliminado_en %}<a class="btn btn-secundario btn-chico" href="{{ url_for('pedidos.nuevo', cliente=cliente.id_cliente, repetir=p.id_pedido) }}">Repetir</a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="vacio">Sin compras registradas.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

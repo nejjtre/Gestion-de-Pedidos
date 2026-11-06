@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% set menu = 'clientes' if request.args.get('vista') == 'clientes' else 'pedido' %}
+{% block titulo %}Buscar cliente{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">{{ 'Clientes' if menu == 'clientes' else 'Nuevo pedido' }}</span></nav>
+<div class="pila-chica">
+  <h1>{{ 'Clientes' if menu == 'clientes' else '¿Para quién es el pedido?' }}</h1>
+  <p class="suave">Busque al cliente por nombre, referencia o teléfono. Si es su primera compra, regístrelo en un minuto.</p>
+</div>
+
+<section class="tarjeta relleno pila-chica" aria-label="Buscar cliente">
+  <form action="{{ url_for('clientes.buscar') }}" method="get" class="pila-chica" id="form-busqueda">
+    {% if request.args.get('vista') %}<input type="hidden" name="vista" value="{{ request.args.get('vista') }}">{% endif %}
+    <label for="q" class="negrita">Nombre, referencia o teléfono</label>
+    <div class="buscador-grande">
+      <input id="q" name="q" type="search" value="{{ texto }}" autocomplete="off" autofocus
+             data-busqueda-clientes data-minimo="{{ minimo }}" aria-describedby="ayuda-busqueda" aria-controls="resultados">
+      <button type="submit">Buscar</button>
+    </div>
+    <span id="ayuda-busqueda" class="ayuda">Los resultados aparecen desde la {{ 'tercera' if minimo == 3 else minimo }} letra.</span>
+  </form>
+</section>
+
+<div class="fila">
+  <section class="principal pila" aria-live="polite" id="resultados" data-url-nuevo="{{ url_for('clientes.nuevo') }}">
+    {% if texto %}
+      {% if texto|length < minimo %}
+        <p class="suave">Escriba al menos {{ minimo }} letras.</p>
+      {% elif resultados %}
+        <h2>{{ resultados|length }} cliente(s) encontrado(s)</h2>
+        {% for c in resultados %}
+        <article class="tarjeta resultado">
+          <span class="avatar medio" aria-hidden="true">{{ c.iniciales }}</span>
+          <div class="datos">
+            <div class="en-linea"><span class="nombre">{{ c.nombre }}</span>{{ m.chip_tipo(c.tipo) }}<span class="mini suave">{{ c.codigo }}</span></div>
+            <span class="suave">Tel. {{ c.telefono or '—' }}{% if c.referencia %} · {{ c.referencia }}{% endif %}</span>
+          </div>
+          <div class="en-linea">
+            <a class="btn btn-secundario" href="{{ url_for('clientes.ficha', id_cliente=c.id_cliente) }}">Ver ficha</a>
+            <a class="btn btn-primario" href="{{ url_for('pedidos.nuevo', cliente=c.id_cliente) }}">Nuevo pedido</a>
+          </div>
+        </article>
+        {% endfor %}
+      {% else %}
+        <div class="tarjeta relleno pila">
+          <h2>Cliente no encontrado</h2>
+          <p class="suave">No hay clientes que coincidan con «{{ texto }}».</p>
+          <a class="btn btn-primario" href="{{ url_for('clientes.nuevo', q=texto) }}">Registrar cliente</a>
+        </div>
+      {% endif %}
+    {% endif %}
+  </section>
+  <aside class="lateral pila">
+    <div class="tarjeta oscura relleno pila">
+      <h2>¿Cliente nuevo?</h2>
+      <p class="acento-claro">Registre nombre y teléfono. La próxima vez lo encontrará al instante con su historial.</p>
+      <a class="btn btn-dorado" href="{{ url_for('clientes.nuevo') }}">Registrar cliente</a>
+    </div>
+    {% if general %}
+    <div class="tarjeta relleno pila">
+      <h2>Venta rápida</h2>
+      <p class="suave">Para compras al paso sin datos del cliente.</p>
+      <a class="btn btn-secundario" href="{{ url_for('pedidos.nuevo', general=1) }}">Pedido a «Cliente general»</a>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

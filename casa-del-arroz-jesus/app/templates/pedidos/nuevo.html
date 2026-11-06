@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% set menu = 'pedido' %}
+{% block titulo %}Registrar pedido{% endblock %}
+{% block contenido %}
+<nav class="ruta" aria-label="Ruta"><a href="{{ url_for('inicio.inicio') }}">Inicio</a><span aria-hidden="true">›</span><a href="{{ url_for('clientes.buscar') }}">Nuevo pedido</a><span aria-hidden="true">›</span><span aria-current="page">Registrar pedido</span></nav>
+
+<section class="tarjeta cliente-barra" aria-label="Cliente del pedido">
+  <span class="avatar medio" aria-hidden="true">{{ cliente.iniciales }}</span>
+  <div class="pila-chica crece-texto">
+    <div class="en-linea"><strong class="marca-nombre">{{ cliente.nombre }}</strong>{% if not cliente.es_cliente_general %}{{ m.chip_tipo(cliente.tipo) }}<span class="mini suave">{{ cliente.codigo }}</span>{% endif %}</div>
+    <span class="pequeno suave">{% if origen %}Se cargó el pedido {{ origen.numero }} del {{ origen.creado_en|fecha }}. Ajústelo si cambia algo.{% else %}Agregue los productos y confirme.{% endif %}</span>
+  </div>
+  <a class="btn btn-secundario btn-chico" href="{{ url_for('clientes.buscar') }}">Cambiar cliente</a>
+</section>
+
+{% if omitidos %}
+<div class="aviso aviso-alerta" role="alert">{{ omitidos|length }} producto(s) no disponible(s): {{ omitidos|join(', ') }}. Se copiaron los demás.</div>
+{% endif %}
+<div id="aviso-pedido" class="mensajes" aria-live="assertive"></div>
+
+<div class="fila">
+  <section class="principal pila" aria-labelledby="titulo-catalogo">
+    <div class="entre">
+      <h1 id="titulo-catalogo">Agregar productos</h1>
+      <div class="campo crece-busqueda">
+        <label for="buscar-producto" class="solo-lector">Buscar producto por nombre o código</label>
+        <input id="buscar-producto" type="search" class="entrada" placeholder="Buscar producto o código" autocomplete="off">
+      </div>
+    </div>
+    <div class="filtros" role="group" aria-label="Categorías" id="categorias">
+      <button type="button" class="filtro" aria-pressed="true" data-categoria="">Todos</button>
+      {% for c in categorias %}<button type="button" class="filtro" aria-pressed="false" data-categoria="{{ c }}">{{ c }}</button>{% endfor %}
+    </div>
+    <div class="catalogo" id="catalogo" aria-live="polite"></div>
+    <p class="vacio oculto" id="sin-productos">No hay productos que coincidan.</p>
+  </section>
+
+  <aside class="lateral tarjeta carrito" aria-labelledby="titulo-carrito">
+    <div class="tarjeta-cabeza oscura"><h2 id="titulo-carrito">Pedido</h2><span class="pequeno acento-oro negrita" id="resumen-carrito">0 productos</span></div>
+    <div class="tarjeta-cuerpo" id="lineas"></div>
+    <p class="vacio" id="carrito-vacio">Aún no hay productos. Use «Agregar».</p>
+    <div class="carrito-pie">
+      <div class="tipo-pedido minorista" id="tipo-pedido"><strong>Minorista</strong><span>precio regular</span></div>
+      <div class="entre"><span class="negrita">Total</span><span class="total-carrito num" id="total">S/ 0.00</span></div>
+      <button type="button" class="btn btn-primario btn-grande btn-bloque" id="confirmar" disabled>Confirmar pedido</button>
+      <button type="button" class="btn btn-secundario btn-chico" id="vaciar">Vaciar pedido</button>
+      <span class="mini suave">El tipo y el total los calcula el sistema al confirmar (10 productos distintos o un saco completo = mayorista). La hora de registro se guarda al confirmar.</span>
+    </div>
+  </aside>
+</div>
+<div class="barra-carrito-movil" aria-hidden="true">
+  <span class="pila-chica"><span class="mini" id="resumen-movil">0 productos</span><span class="total-movil num" id="total-movil">S/ 0.00</span></span>
+  <a class="btn btn-dorado btn-chico" href="#titulo-carrito" tabindex="-1">Ver pedido</a>
+</div>
+<script type="application/json" id="datos-pedido">{{ datos_js|tojson }}</script>
+<template id="iconos-producto">
+  <span data-icono="saco">{{ m.icono_producto('saco') }}</span>
+  <span data-icono="botella">{{ m.icono_producto('botella') }}</span>
+  <span data-icono="lata">{{ m.icono_producto('lata') }}</span>
+  <span data-icono="paquete">{{ m.icono_producto('paquete') }}</span>
+</template>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pedido.js') }}?v={{ VERSION }}"></script>{% endblock %}
